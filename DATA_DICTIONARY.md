@@ -11,7 +11,8 @@ python src/01_build_data.py          # prices + French factors -> data/clean/*.p
 ```
 
 Both scripts download once and reuse the saved file afterwards (`data/raw/screen_raw.csv`,
-`data/raw/prices.parquet`). Delete a file only to re-download on purpose, and log the date below.
+`data/raw/yahoo_expense_ratios.csv`, `data/raw/prices.parquet`). Delete a file only to re-download
+on purpose, and write the date in the source log below. 01 needs `pip install pandas-datareader`.
 
 ## Source log
 
@@ -32,8 +33,8 @@ Every share class Yahoo listed is in `inputs/ticker_selection_log.csv` with the 
 | Rule | What it does | Share classes |
 |---|---|---|
 | R1 | Universe: Yahoo screener, Large/Mid-Cap/Small × Growth/Blend/Value, Nasdaq-listed | 5,512 listed |
-| R2 | One share class per fund: class words removed from the end of the name (A, C, I, R6, Inv, Instl, 529-F-2, …), oldest class kept | 3,630 dropped |
-| R3 | Passive funds and ETFs: "Index", "Indx", "Idx" or "ETF" in the name | 208 index + 10 ETF dropped |
+| R2 | One share class per fund: class words removed from the end of the name (A, C, I, R6, Inv, Instl, 529-F-2, …), oldest class kept | 3,629 dropped |
+| R3 | Passive funds and ETFs: "Index", "Indx", "Idx" or "ETF" anywhere in the name | 209 index + 10 ETF dropped |
 | R4 | Funds with a Yahoo expense ratio under 0.15% printed for a manual look | (look only) |
 | R5 | Manual exclude list after that look, `inputs/exclude_manual.csv`: 8 funds tracking the S&P 500 or a 500-stock index, 14 Fidelity Series funds (sold only inside Fidelity funds-of-funds, 0% fee at fund level) | 22 dropped |
 | | **Active funds on the list** (`inputs/tickers.csv`) | **1,642** |

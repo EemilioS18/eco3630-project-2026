@@ -128,7 +128,7 @@ BCSIX,Brown Capital Mgmt Small Co Inv,Small Growth,1992-07-23,Brown Capital Mgmt
 BDAUX,Baron Durable Advantage R6,Large Growth,2017-12-29,Baron Durable Advantage
 BDFIX,Baron Discovery Institutional,Small Growth,2013-10-03,Baron Discovery
 BDSIX,BlackRock Advantage Small Cap Core Instl,Small Blend,2013-03-15,BlackRock Advantage Small Cap Core
-BDVEX,,Large Blend,2026-07-17,nan
+BDVEX,BDVEX,Large Blend,2026-07-17,BDVEX
 BEGIX,Sterling Capital Equity Income Instl,Large Value,2004-07-01,Sterling Capital Equity Income
 BEQGX,American Century Disciplined Core Eq Inv,Large Blend,1991-05-03,American Century Disciplined Core Eq
 BERCX,Carillon Chartwell Mid Cap Value I,Mid-Cap Value,2002-05-13,Carillon Chartwell Mid Cap Value
@@ -705,7 +705,7 @@ IBLCX,IA Clarington Thematic Innovation Class Series F NL (402581A3),Large Growt
 ICISX,VY Columbia Small Cp Val & Inflection I,Small Value,2006-05-04,VY Columbia Small Cp Val & Inflection
 ICSAX,VY Columbia Small Cp Val & InflectionA,Small Value,2006-05-04,VY Columbia Small Cp Val & InflectionA
 ICSSX,VY Columbia Small Cp Val & InflectionS,Small Value,2006-05-04,VY Columbia Small Cp Val & InflectionS
-ICVPX,VY Columbia Small Cp Val & InflectionS2,Small Value,2009-02-27,VY Columbia Small Cp Val &
+ICVPX,VY Columbia Small Cp Val & InflectionS2,Small Value,2009-02-27,VY Columbia Small Cp Val
 IDIVX,Integrity Dividend Harvest A,Large Value,2012-05-01,Integrity Dividend Harvest
 IEDCX,Voya Large Cap Value C,Large Value,2007-12-20,Voya Large Cap Value
 IEOPX,Voya Large Cap Growth Port A,Large Growth,2002-01-03,Voya Large Cap Growth Port
@@ -1200,6 +1200,7 @@ QTSSX,Quantified Tactical Sectors Investor,Large Blend,2021-03-03,Quantified Tac
 QUASX,AB Small Cap Growth A,Small Growth,1980-01-02,AB Small Cap Growth
 RBCGX,Reynolds Blue Chip Growth,Large Growth,1988-08-10,Reynolds Blue Chip Growth
 RCKSX,Rock Oak Core Growth,Mid-Cap Blend,2005-01-03,Rock Oak Core Growth
+RCMFX,RCMFX,Mid-Cap Blend,,RCMFX
 RDCCX,Columbia Disciplined Value C,Large Value,2008-07-25,Columbia Disciplined Value
 RDCEX,Columbia Disciplined Core C,Large Blend,2003-04-24,Columbia Disciplined Core
 RDLCX,Columbia Disciplined Growth C,Large Growth,2007-05-17,Columbia Disciplined Growth
@@ -1377,7 +1378,6 @@ SSGFX,Saturna Growth,Large Growth,1987-04-01,Saturna Growth
 SSHFX,Sound Shore Investor,Large Value,1985-05-17,Sound Shore
 SSLCX,DWS Small Cap Core S,Small Blend,1996-09-25,DWS Small Cap Core
 SSMAX,SEI Small/Mid Cap Equity A (SIIT),Small Blend,2007-09-04,SEI Small/Mid Cap Equity A (SIIT)
-SSMEX,Steward Values Enhanced SmMidCapIndex C,Small Blend,2017-12-18,Steward Values Enhanced SmMidCapIndex
 SSMGX,Sit Small Cap Growth,Mid-Cap Growth,1995-12-06,Sit Small Cap Growth
 SSMOX,Steward Values Enhanced SmMidCapR6,Small Blend,2017-12-18,Steward Values Enhanced
 SSSFX,"SouthernSun Small Cap, N",Small Blend,2003-10-02,"SouthernSun Small Cap,"
