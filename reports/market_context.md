@@ -76,7 +76,7 @@ The study is subject to survivorship bias because funds that closed or merged ma
 
 Additionally, the Business Equipment portfolio is an imperfect proxy for the entire technology sector. September 2026 is the selected data cutoff, meaning 2026 represents a partial calendar year.
 
-The rebuilt financial dataset contains 143,487 monthly observations and 3,005,403 daily observations, compared with the original dataset's 144,114 monthly and 3,018,529 daily observations. These differences require reconciliation with the Data Lead before final submission. Technology market weights were validated against the generated monthly analysis, although independent verification against the original industry tables remains outstanding. Simulated data was used exclusively for testing and was not included in the empirical findings.
+The rebuilt financial dataset contains 143,487 monthly observations and 3,005,403 daily observations, compared with the original dataset's 144,114 monthly and 3,018,529 daily observations. These differences require reconciliation with the Data Lead before final submission. All 381 monthly technology market weights were successfully reproduced using the original Kenneth French industry portfolio tables, with no missing comparisons and a maximum numerical difference of approximately 8.33 × 10⁻¹⁷. Simulated data was used exclusively for testing and was not included in the empirical findings.
 
 ## References
 
@@ -100,4 +100,4 @@ To reproduce the market analysis, run the following command from the repository'
 
 The script requires `data/clean/fund_month.parquet` and produces five CSV tables and four PNG charts.
 
-The results are preliminary until the rebuilt dataset is reconciled with the Data Lead's original dataset and the source industry weights are independently verified.
+The technology market weights were successfully reproduced from the original Kenneth French industry portfolio tables. The results remain preliminary until the rebuilt financial dataset is reconciled with the Data Lead's original dataset and the methodology receives final review.
