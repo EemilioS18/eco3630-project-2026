@@ -54,13 +54,29 @@ The analysis examines benchmark returns, cumulative returns, market drawdowns, t
 
 The AI period is described as a boom rather than a confirmed speculative bubble because elevated valuations alone do not establish the existence of a bubble.
 
-## 6. Research Limitations
+## 6. Empirical Market Findings
+
+During the dot-com boom, SPY generated a cumulative return of 258.95%, while the technology portfolio returned 677.80%. During the subsequent bust, SPY declined by 39.15%, compared with a technology decline of 75.32%.
+
+During the AI boom, SPY gained 124.88%, while technology gained 226.73%.
+
+The maximum month-end drawdown during the dot-com era was 44.73%, compared with 23.93% during the AI research period. No additional month-end drawdown of 20% or more occurred between January 2023 and September 2026.
+
+Technology accounted for an estimated 64.61% of broader market gains in 1999, 59.52% in 2023, 51.50% in 2024, and 75.06% during the first nine months of 2026.
+
+The estimated market capitalization share of the Business Equipment industry increased from 11.29% in January 1995 to 42.71% in September 2026.
+
+These findings suggest that technology exposure may help explain active fund performance during technological booms. However, further regression analysis is necessary to distinguish investment skill from industry exposure.
+
+The weighted contribution estimates represent the broader US equity market rather than the S&P 500 specifically.
+
+## 7. Research Limitations
 
 The study is subject to survivorship bias because funds that closed or merged may be excluded from the available historical data. This could overstate the performance of actively managed funds, particularly during the dot-com era.
 
 Additionally, the Business Equipment portfolio is an imperfect proxy for the entire technology sector. September 2026 is the selected data cutoff, meaning 2026 represents a partial calendar year.
 
-Actual benchmark returns, market turning points, technology contributions, and statistical findings remain pending until the group's financial dataset is available. Simulated data was used only to test the Python script and was not used as research evidence.
+The rebuilt financial dataset contains 143,487 monthly observations and 3,005,403 daily observations, compared with the original dataset's 144,114 monthly and 3,018,529 daily observations. These differences require reconciliation with the Data Lead before final submission. Technology market weights were validated against the generated monthly analysis, although independent verification against the original industry tables remains outstanding. Simulated data was used exclusively for testing and was not included in the empirical findings.
 
 ## References
 
@@ -68,3 +84,20 @@ Actual benchmark returns, market turning points, technology contributions, and s
 - Federal Reserve. Open Market Operations and Historical Federal Funds Rates. https://www.federalreserve.gov/fomc/fundsrate.htm
 - Federal Reserve. (2026). Financial Stability Report, May 2026. https://www.federalreserve.gov/publications/2026-may-financial-stability-report-overview.htm
 - French, K. R. Data Library. Dartmouth College. https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html
+## 8. Methodology and Reproducibility
+
+Monthly and annual benchmark returns were calculated by compounding monthly total returns. Market drawdowns were measured relative to the highest accumulated portfolio value.
+
+Technology exposure was represented using the Business Equipment portfolio from the Kenneth French 12 Industry Portfolios dataset.
+
+Industry market capitalization was estimated by multiplying the number of firms by their average firm size. Technology market weights were calculated by dividing Business Equipment capitalization by total industry capitalization. The weights were lagged by one month to avoid look-ahead bias.
+
+Monthly technology contribution was calculated by multiplying the lagged technology weight by the monthly technology return. Annual contributions were calculated using accumulated broader market wealth.
+
+To reproduce the market analysis, run the following command from the repository's root directory:
+
+`python src/02_market.py --weights inputs/tech_weights.csv`
+
+The script requires `data/clean/fund_month.parquet` and produces five CSV tables and four PNG charts.
+
+The results are preliminary until the rebuilt dataset is reconciled with the Data Lead's original dataset and the source industry weights are independently verified.
