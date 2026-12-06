@@ -1,0 +1,3 @@
+era,model,mean,se_clustered,se_type,t,p,n_class_years,n_years,n_share_classes,n_funds
+ai,excess,-0.0481964,0.0157974,year+fund,-3.05091,0.0553881,18893,4,4868,1561
+dotcom,excess,0.000846681,0.0312728,year+fund,0.027074,0.979156,6965,8,1391,759

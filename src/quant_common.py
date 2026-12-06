@@ -7,6 +7,10 @@ Input files (built by Member 1's 01_build_data.py, never edited by hand):
   data/clean/fund_day.parquet    one row per fund per trading day (needed for Methods 2-4)
 
 All returns are decimals (0.01 = 1%), never percents.
+
+Every share class is its own row (`ticker`). `fund_id` says which fund a class belongs to:
+classes of one fund hold the same portfolio, so they are NOT independent observations.
+Tests cluster on fund_id, and anything that counts funds counts each fund once.
 """
 
 from __future__ import annotations
@@ -14,6 +18,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 # ---- Week-1 decisions. Change here, and only here, once the group agrees. ----
@@ -78,9 +83,43 @@ def _check_units(df: pd.DataFrame, cols: list[str], name: str) -> None:
             raise SystemExit(f"{name}.{col} has values above 1.0: looks like percents, not decimals.")
 
 
+def _add_fund_id(df: pd.DataFrame) -> pd.DataFrame:
+    # Older files (one class per fund) have no fund_id: then every ticker is its own fund.
+    if "fund_id" not in df.columns:
+        df["fund_id"] = df["ticker"]
+    df["fund_id"] = df["fund_id"].fillna(df["ticker"]).astype(str)
+    return df
+
+
+def cluster_groups(df: pd.DataFrame) -> np.ndarray:
+    """Two-way cluster codes for statsmodels: year (same market for every fund) and fund_id
+    (share classes of one fund move together). Pass as cov_kwds={"groups": cluster_groups(df)}."""
+    return np.column_stack([pd.factorize(df["year"])[0], pd.factorize(df["fund_id"])[0]])
+
+
+def fit_clustered(y: np.ndarray, X: np.ndarray, df: pd.DataFrame):
+    """OLS with SEs clustered by year AND fund_id. Returns (fit, se_type).
+
+    With few years (the AI era has 4) the two-way formula can give a negative variance. Then we
+    use whichever one-way clustering (year or fund) gives the LARGER, more cautious standard error.
+    """
+    import statsmodels.api as sm
+    with np.errstate(invalid="ignore"):          # a negative variance is handled just below
+        fit = sm.OLS(y, X).fit(cov_type="cluster", cov_kwds={"groups": cluster_groups(df)}, use_t=True)
+        two_way_ok = np.isfinite(fit.bse).all()
+    if two_way_ok:
+        return fit, "year+fund"
+    fits = {name: sm.OLS(y, X).fit(cov_type="cluster", use_t=True,
+                                   cov_kwds={"groups": pd.factorize(df[col])[0]})
+            for name, col in [("year", "year"), ("fund", "fund_id")]}
+    name = max(fits, key=lambda k: np.nanmax(fits[k].bse))
+    return fits[name], name + " (two-way not valid)"
+
+
 def load_month(data_dir: Path) -> pd.DataFrame:
     df = pd.read_parquet(data_dir / "fund_month.parquet")
     _check_columns(df, MONTH_COLUMNS, "fund_month")
+    df = _add_fund_id(df)
     _check_units(df, ["ret_net", "bench_ret", "rf", "mkt_rf", "smb", "hml", "tech_ret"], "fund_month")
     df["month"] = pd.PeriodIndex(df["month"].astype(str), freq="M")
     df["year"] = df["month"].dt.year
@@ -92,6 +131,7 @@ def load_month(data_dir: Path) -> pd.DataFrame:
 def load_day(data_dir: Path) -> pd.DataFrame:
     df = pd.read_parquet(data_dir / "fund_day.parquet")
     _check_columns(df, DAY_COLUMNS, "fund_day")
+    df = _add_fund_id(df)
     _check_units(df, ["ret", "rf", "mkt_rf", "smb", "hml", "tech_ret"], "fund_day")
     df["date"] = pd.to_datetime(df["date"])
     df["year"] = df["date"].dt.year

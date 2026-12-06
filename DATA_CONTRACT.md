@@ -7,11 +7,12 @@ Member 1 builds these files; Members 3 and 4 only read them. If a column has to 
 
 ## `data/clean/fund_month.parquet` (from the plan, page 3)
 
-One row per fund per month.
+One row per **share class** per month. Every share class Yahoo lists is kept (not one per fund).
 
 | Column | Type | Meaning |
 |---|---|---|
-| `ticker` | str | Fund ticker |
+| `ticker` | str | Share-class ticker |
+| `fund_id` | str | The fund the class belongs to (name without class words, e.g. `AB Concentrated Growth`). Classes of one fund hold the same portfolio: the Quant scripts cluster on this. Optional for old files: if missing, `fund_id = ticker` |
 | `month` | str `YYYY-MM` | Month end |
 | `ret_net` | float | Monthly total return after expenses, from adjusted close |
 | `bench_ret` | float | SPY monthly total return |
@@ -28,11 +29,12 @@ One row per fund per month.
 ## `data/clean/fund_day.parquet` (new: needed for Methods 2–4)
 
 The plan runs Methods 2–4 on **daily** returns, but `fund_month` is monthly, so a second file is needed.
-One row per fund per trading day.
+One row per share class per trading day.
 
 | Column | Type | Meaning |
 |---|---|---|
-| `ticker` | str | Fund ticker |
+| `ticker` | str | Share-class ticker |
+| `fund_id` | str | Fund the class belongs to (same as in `fund_month`) |
 | `date` | date | Trading day |
 | `ret` | float | Daily total return from adjusted close |
 | `rf` | float | French daily risk-free rate |

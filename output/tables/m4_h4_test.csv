@@ -1,0 +1,4 @@
+sample,n_fund_years,n_class_years,mean_alpha_ff3,mean_alpha_ff3tech,share_of_alpha_explained_by_tech,paired_t,paired_p,share_tech_driven
+both_eras,2385,5305,0.0542231,0.0456408,0.158276,14.5181,7.91817e-46,0.0248584
+ai,1347,3899,0.0362844,0.0303415,0.163784,9.92676,1.8421e-22,0.0206661
+dotcom,1038,1406,0.0775019,0.0654946,0.15493,10.8614,4.21009e-26,0.0302987

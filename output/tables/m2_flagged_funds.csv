@@ -1,0 +1,21 @@
+fund_id,mean_alpha_ff3,mean_alpha_ff3tech,mean_tech_loading,years,tickers,manager,exp_ratio,group,era
+Kinetics Market Opportunities No Load,0.101497,0.0957522,-0.0486701,4,KMKNX,,0.014,top5,ai
+Kinetics Market Opportunities,0.0988033,0.0929313,-0.0469613,4,KMKAX KMKCX KMKYX,,0.0166667,top5,ai
+Auer Growth,0.097201,0.0993507,-0.0465931,4,AUERX,,0.0205,top5,ai
+Tanaka Growth,0.0927345,0.0910733,0.269797,4,TGFRX,,0.0195,top5,ai
+Brandes Small Cap Value,0.0718916,0.0806168,-0.147042,4,BSCAX BSCMX BSCRX,,0.00933333,top5,ai
+Quantified Tactical Sectors,-0.161616,-0.176438,0.24058,4,QTSSX,,0.0171,bottom5,ai
+Quantified Rising Dvd Tcl,-0.130458,-0.114269,-0.416848,4,QRDTX,,0.0182,bottom5,ai
+Wasatch US,-0.12736,-0.117418,-0.218693,2,WAUSX WGUSX,,0.00935,bottom5,ai
+Baron Generational Growth,-0.120957,-0.0963475,-0.562176,4,BGRFX BGRIX BGRUX,,0.0142667,bottom5,ai
+Baird Mid Cap Growth,-0.118178,-0.109398,-0.236689,4,BMDIX BMDSX,,0.00975,bottom5,ai
+Rydex,0.164222,0.0448395,1.004,8,RYCOX RYOCX,,0.0136222,top5,dotcom
+Baron Partners,0.16319,0.173423,-0.0269715,8,BPTRX,,0.0191,top5,dotcom
+Wasatch Micro Cap,0.150583,0.151451,0.024154,7,WMICX,,0.0164,top5,dotcom
+Needham Growth,0.150091,0.124628,0.204332,7,NEEGX,,0.0167,top5,dotcom
+Buffalo Small Cap Growth,0.146677,0.14317,0.0401522,4,BUFSX,,0.0099,top5,dotcom
+Invesco Dividend Income,-0.127533,-0.103331,-0.152072,8,FSTUX IUTCX,,0.0112455,bottom5,dotcom
+Midas Special Opportunities,-0.122208,-0.124085,0.0328425,8,MISEX,,0.0344,bottom5,dotcom
+Voya Growth and Income Port,-0.121238,-0.127896,0.0306798,8,IIVGX,,0.0067,bottom5,dotcom
+MFS Blended Research Core Equity,-0.100587,-0.0787801,-0.139048,8,MUEAX MUECX MUSBX MUSEX,,0.0088913,bottom5,dotcom
+Allspring Disciplined US Core,-0.0994324,-0.103771,0.0135003,8,EVSAX EVSTX,,0.0102909,bottom5,dotcom
