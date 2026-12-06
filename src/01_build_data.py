@@ -154,8 +154,9 @@ ff_day = ff_day.rename(columns=new_names).reset_index()
 ff_month = ff_month.rename(columns=new_names).reset_index()
 
 # dates in the same format as our fund data
-ff_day["date"] = ff_day["Date"].dt.to_timestamp()     # French dates are periods: make them dates
-ff_month["month"] = ff_month["Date"].astype(str)      # "2026-09"
+# French dates come back as periods or as dates depending on the pandas version; this works for both
+ff_day["date"] = pd.PeriodIndex(ff_day["Date"], freq="D").to_timestamp()
+ff_month["month"] = pd.PeriodIndex(ff_month["Date"], freq="M").astype(str)   # "2026-09"
 ff_day = ff_day.drop(columns="Date")
 ff_month = ff_month.drop(columns="Date")
 print("French factors end in", ff_month["month"].max())
