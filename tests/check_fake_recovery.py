@@ -14,7 +14,7 @@ import pandas as pd
 
 TABLES = Path("output/fake_tables")
 truth = pd.read_csv("data/fake/fake_truth.csv")
-fa = pd.read_csv(TABLES / "m2_alpha_fund_year.csv").merge(truth, on="ticker")
+fa = pd.read_csv(TABLES / "m2_alpha_fund_year.csv").merge(truth.drop(columns="fund_id"), on="ticker")
 failures = []
 
 
@@ -75,6 +75,26 @@ skill_beat = fy[fy.kind == "skilled"].beat.mean()
 plain_beat = fy[fy.kind == "plain"].beat.mean()
 check("skilled funds beat more often", skill_beat > plain_beat,
       f"skilled {skill_beat:.2f} vs plain {plain_beat:.2f}")
+
+# Share classes: two classes of one fund must count as ONE fund wherever funds are counted.
+n_classes, n_funds = truth.ticker.nunique(), truth.fund_id.nunique()
+sb = pd.read_csv(TABLES / "m1_share_beating.csv")
+check("share beating counts funds, not classes", (sb.n_funds <= sb.n_share_classes).all()
+      and sb.n_funds.max() <= n_funds and (sb.n_funds < sb.n_share_classes).any(),
+      f"max {sb.n_funds.max()} funds vs {sb.n_share_classes.max()} classes ({n_funds} funds, {n_classes} classes planted)")
+fl = pd.read_csv(TABLES / "m2_alpha_fund_level.csv")
+check("fund-level regressions: one row per fund-year", not fl.duplicated(["fund_id", "year"]).any()
+      and fl.fund_id.nunique() == n_funds, f"{fl.fund_id.nunique()} funds, {len(fl)} fund-years")
+flag = pd.read_csv(TABLES / "m2_flagged_funds.csv")
+check("flagged list has no fund twice", not flag.duplicated(["era", "group", "fund_id"]).any(),
+      f"{len(flag)} rows")
+class_a = fa[fa.ticker == fa.fund_id][["fund_id", "year", "alpha_ff3"]]
+pb = fa[fa.ticker != fa.fund_id].merge(class_a, on=["fund_id", "year"], suffixes=("", "_a"))
+gap = (pb.alpha_ff3_a - pb.alpha_ff3).mean()
+check("class B alpha lower by its extra fee", abs(gap - 0.005) < 0.002, f"mean gap {gap:.4f} (planted 0.005)")
+m5 = pd.read_csv(TABLES / "m5_fund_year_excess.csv")
+check("persistence uses one row per fund-year", not m5.duplicated(["fund_id", "year"]).any(),
+      f"{m5.fund_id.nunique()} funds")
 
 print(f"\n{'All checks passed.' if not failures else f'{len(failures)} check(s) failed: {failures}'}")
 raise SystemExit(1 if failures else 0)

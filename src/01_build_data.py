@@ -8,7 +8,7 @@
 # Needs: pip install pandas-datareader   (same package as the FRED notebook)
 #
 # Inputs, made by src/00_build_ticker_list.py:
-#   inputs/tickers.csv          the active funds
+#   inputs/tickers.csv          the active share classes (ticker, fund_id, oldest_class, ...)
 #   inputs/expense_ratios.csv   ticker, exp_ratio, named_bench, manager, source_url, date_checked
 #
 # Cleaning rules (each one prints how many rows it removes - the numbers go in the report):
@@ -32,24 +32,39 @@ os.makedirs("data/clean", exist_ok=True)
 
 
 # ---------- Step 1: the ticker list ----------
-tickers = pd.read_csv("inputs/tickers.csv")["ticker"].tolist()
-print("Funds on our list:", len(tickers))
+ticker_info = pd.read_csv("inputs/tickers.csv")
+tickers = ticker_info["ticker"].tolist()
+print("Share classes on our list:", len(tickers), "in", ticker_info["fund_id"].nunique(), "funds")
 
 
 # ---------- Step 2: download prices ONCE ----------
+# Only tickers that are not in prices.parquet yet are downloaded, and added to the file.
+# So after the list grows (all share classes instead of one per fund) only the new ones are asked.
+# Tickers Yahoo had nothing for are remembered in TRIED_FILE so they are not asked every run.
+TRIED_FILE = "data/raw/prices_tried.csv"
 if os.path.exists(PRICE_FILE):
-    print("prices.parquet already exists - skipping the download")
+    prices = pd.read_parquet(PRICE_FILE)
 else:
-    all_tickers = tickers + [BENCH]
-    pieces = []
-    for i in range(0, len(all_tickers), 50):          # Yahoo blocks huge requests: 50 at a time
-        batch = all_tickers[i:i + 50]
-        print("Downloading", i, "to", i + len(batch))
+    prices = pd.DataFrame()
+tried = pd.read_csv(TRIED_FILE)["ticker"].tolist() if os.path.exists(TRIED_FILE) else []
+missing = [t for t in tickers + [BENCH] if t not in prices.columns and t not in tried]
+print("Tickers to download:", len(missing), "(already saved:", prices.shape[1], ")")
+
+if len(missing) > 0:
+    pieces = [prices]
+    for i in range(0, len(missing), 50):              # Yahoo blocks huge requests: 50 at a time
+        batch = missing[i:i + 50]
+        print("Downloading", i, "to", i + len(batch), "of", len(missing))
         raw = yf.download(batch, start=START, auto_adjust=False, progress=False)
-        pieces.append(raw["Adj Close"])               # adjusted close includes distributions
+        adj = raw["Adj Close"]                        # adjusted close includes distributions
+        if isinstance(adj, pd.Series):                # a batch of one ticker comes back as a Series
+            adj = adj.to_frame(batch[0])
+        pieces.append(adj.dropna(axis=1, how="all"))  # leave out tickers with no prices at all
         time.sleep(2)                                 # be polite to Yahoo
     prices = pd.concat(pieces, axis=1)                # put the batches side by side
+    prices = prices.loc[:, ~prices.columns.duplicated()]
     prices.to_parquet(PRICE_FILE)
+    pd.DataFrame({"ticker": tried + missing}).to_csv(TRIED_FILE, index=False)
     print("Saved", PRICE_FILE, "- write today's date in the source log in DATA_DICTIONARY.md")
 
 prices = pd.read_parquet(PRICE_FILE)
@@ -57,7 +72,7 @@ prices = prices.reindex(columns=tickers + [BENCH])    # exactly our funds + SPY,
 print("Price table:", prices.shape[0], "days x", prices.shape[1], "tickers")
 
 
-# ---------- Step 3: funds with no prices at all ----------
+# ---------- Step 3: share classes with no prices at all ----------
 # These are download failures, NOT a count of dead funds: the screener only lists funds
 # that still exist today, so closed funds never reach our list (the report must say so).
 n_prices = prices.count()                             # number of prices per ticker
@@ -139,8 +154,9 @@ ff_day = ff_day.rename(columns=new_names).reset_index()
 ff_month = ff_month.rename(columns=new_names).reset_index()
 
 # dates in the same format as our fund data
-ff_day["date"] = ff_day["Date"].dt.to_timestamp()     # French dates are periods: make them dates
-ff_month["month"] = ff_month["Date"].astype(str)      # "2026-09"
+# French dates come back as periods or as dates depending on the pandas version; this works for both
+ff_day["date"] = pd.PeriodIndex(ff_day["Date"], freq="D").to_timestamp()
+ff_month["month"] = pd.PeriodIndex(ff_month["Date"], freq="M").astype(str)   # "2026-09"
 ff_day = ff_day.drop(columns="Date")
 ff_month = ff_month.drop(columns="Date")
 print("French factors end in", ff_month["month"].max())
@@ -152,6 +168,10 @@ rows_before = len(month)
 day = day.merge(ff_day, on="date", how="inner")
 month = month.merge(ff_month, on="month", how="inner")
 print("C3 removed", rows_before - len(month), "fund-months with no French factors")
+
+# fund_id: which fund each share class belongs to (the Quant scripts cluster on it)
+month = month.merge(ticker_info[["ticker", "fund_id"]], on="ticker", how="left")
+day = day.merge(ticker_info[["ticker", "fund_id"]], on="ticker", how="left")
 
 info = pd.read_csv("inputs/expense_ratios.csv")
 info = info[["ticker", "exp_ratio", "named_bench", "manager"]]
@@ -178,14 +198,14 @@ far = month[(month["ret_net"] - month["bench_ret"]).abs() > 0.10]
 print("Fund-months more than 10 points away from SPY (check by hand):", len(far))
 far[["ticker", "month", "ret_net", "bench_ret"]].to_csv("data/raw/months_to_check.csv", index=False)
 
-print("Funds per year - Member 3 needs these counts:")
-print(month.groupby("year")["ticker"].nunique())
+print("Share classes and distinct funds per year - Member 3 needs these counts:")
+print(month.groupby("year").agg(share_classes=("ticker", "nunique"), funds=("fund_id", "nunique")))
 
 
 # ---------- Step 10: save, in the exact columns of DATA_CONTRACT.md ----------
-month_columns = ["ticker", "month", "ret_net", "bench_ret", "rf", "mkt_rf", "smb", "hml",
+month_columns = ["ticker", "fund_id", "month", "ret_net", "bench_ret", "rf", "mkt_rf", "smb", "hml",
                  "tech_ret", "exp_ratio", "named_bench", "first_month", "manager"]
-day_columns = ["ticker", "date", "ret", "rf", "mkt_rf", "smb", "hml", "tech_ret"]
+day_columns = ["ticker", "fund_id", "date", "ret", "rf", "mkt_rf", "smb", "hml", "tech_ret"]
 
 month = month[month_columns].sort_values(["ticker", "month"])
 day = day[day_columns].sort_values(["ticker", "date"])

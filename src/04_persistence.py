@@ -2,6 +2,12 @@
 
 Run 03_regressions.py first; this reads its tables from the same --out folder.
 
+Everything here is at the FUND level. Share classes of one fund hold the same portfolio, so
+counting each class as its own winner/loser or its own significant alpha would count one
+fund's result several times and make the tests look far stronger than they are.
+  - winner/loser and quintiles: a fund's yearly excess return = average over its share classes
+  - luck and cross-era: the fund-level regressions in m2_alpha_fund_level.csv
+
   python src/04_persistence.py
   python src/04_persistence.py --data-dir data/fake --out output/fake_tables
 
@@ -11,6 +17,7 @@ Writes to --out:
   m5_quintiles.csv        where year-t top and bottom quintile funds rank in year t+1
   m5_luck.csv             count of significant alphas vs the 5% expected by chance
   m5_cross_era.csv        funds alive in both eras: alpha in each, and the manager
+  m5_fund_year_excess.csv fund x year excess return (classes averaged) used above
 """
 
 from __future__ import annotations
@@ -26,11 +33,22 @@ from quant_common import parse_args, save
 ALPHA_MODEL = "ff3"   # model used for the luck check and cross-era comparison
 
 
+def to_fund_level(fy: pd.DataFrame) -> pd.DataFrame:
+    """Share class x year -> fund x year: average excess over the fund's classes."""
+    if "fund_id" not in fy.columns:          # tables from before share classes were kept
+        fy = fy.assign(fund_id=fy["ticker"])
+    f = (fy.groupby(["fund_id", "year", "era"])
+           .agg(excess=("excess", "mean"), n_share_classes=("ticker", "count"))
+           .reset_index())
+    f["beat"] = f["excess"] > 0
+    return f
+
+
 def next_year_pairs(fy: pd.DataFrame) -> pd.DataFrame:
     """Each fund's year t joined to its year t+1, both in the same era (no 2002 -> 2022 jump)."""
-    nxt = fy[["ticker", "year", "era", "excess", "beat"]].copy()
+    nxt = fy[["fund_id", "year", "era", "excess", "beat"]].copy()
     nxt["year"] -= 1
-    return fy.merge(nxt, on=["ticker", "year", "era"], suffixes=("", "_next"))
+    return fy.merge(nxt, on=["fund_id", "year", "era"], suffixes=("", "_next"))
 
 
 def two_by_two(g: pd.DataFrame, label: str, era: str) -> dict:
@@ -66,12 +84,12 @@ def quintiles(pairs: pd.DataFrame, fy: pd.DataFrame, out) -> None:
     def quintile(s: pd.Series) -> pd.Series:
         return pd.qcut(s.rank(method="first"), 5, labels=[1, 2, 3, 4, 5]).astype(int)  # 5 = best
 
-    counts = fy.groupby("year")["ticker"].transform("count")
+    counts = fy.groupby("year")["fund_id"].transform("count")
     q = fy[counts >= 5].copy()
     q["q"] = q.groupby("year")["excess"].transform(quintile)
-    qq = q[["ticker", "year", "q"]]
-    p = (pairs.merge(qq, on=["ticker", "year"])
-              .merge(qq.assign(year=qq["year"] - 1), on=["ticker", "year"], suffixes=("", "_next")))
+    qq = q[["fund_id", "year", "q"]]
+    p = (pairs.merge(qq, on=["fund_id", "year"])
+              .merge(qq.assign(year=qq["year"] - 1), on=["fund_id", "year"], suffixes=("", "_next")))
     rows = []
     for era, g in p.groupby("era"):
         for start in (5, 1):
@@ -105,13 +123,13 @@ def luck(fa: pd.DataFrame, out) -> None:
 
 
 def cross_era(fa: pd.DataFrame, out) -> None:
-    per = fa.groupby(["ticker", "era"])[f"alpha_{ALPHA_MODEL}"].mean().unstack("era")
+    per = fa.groupby(["fund_id", "era"])[f"alpha_{ALPHA_MODEL}"].mean().unstack("era")
     if not {"dotcom", "ai"} <= set(per.columns):
         print("  no fund has alpha in both eras; skipping m5_cross_era")
         return
     both = per.dropna(subset=["dotcom", "ai"]).reset_index()
     both = both.rename(columns={"dotcom": "alpha_dotcom", "ai": "alpha_ai"})
-    both = both.merge(fa.groupby("ticker")["manager"].last().reset_index(), on="ticker", how="left")
+    both = both.merge(fa.groupby("fund_id")["manager"].last().reset_index(), on="fund_id", how="left")
 
     def since(text) -> float:
         m = re.search(r"(19|20)\d{2}", str(text))
@@ -132,11 +150,15 @@ def main() -> None:
     args = parse_args(__doc__.splitlines()[0])
     try:
         fy = pd.read_csv(args.out / "m1_fund_year_excess.csv")
-        fa = pd.read_csv(args.out / "m2_alpha_fund_year.csv")
+        fa = pd.read_csv(args.out / "m2_alpha_fund_level.csv")
     except FileNotFoundError:
         raise SystemExit(f"Run 03_regressions.py with --out {args.out} first.")
+    print(f"Method 5: {fy['ticker'].nunique()} share classes grouped into "
+          f"{fy['fund_id'].nunique() if 'fund_id' in fy else fy['ticker'].nunique()} funds")
+    fy = to_fund_level(fy)
+    save(fy, args.out, "m5_fund_year_excess")
     pairs = next_year_pairs(fy)
-    print(f"Method 5: {len(pairs)} fund-year pairs (t, t+1)")
+    print(f"  {len(pairs)} fund-year pairs (t, t+1)")
     winner_loser(pairs, args.out)
     quintiles(pairs, fy, args.out)
     luck(fa, args.out)

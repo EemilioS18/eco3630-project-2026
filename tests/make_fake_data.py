@@ -12,6 +12,8 @@ Built in, so each test has something to find:
   - "tech-tilted" funds whose FF3 alpha in boom years is really tech exposure (the Method 4 / H4 test)
   - a few funds with persistent skill (the Method 5 test)
   - funds that start late and funds that exist in only one era (realistic gaps)
+  - every third fund has a second share class ("...B") with a 0.5% higher fee: same portfolio,
+    so the scripts must treat the two classes as ONE fund (fund_id) when counting and clustering
 """
 
 from __future__ import annotations
@@ -77,7 +79,16 @@ def make_funds(rng: np.random.Generator) -> pd.DataFrame:
             "exp_ratio": rng.uniform(0.006, 0.012),
             "manager": f"Manager {chr(65 + i % 26)} (since {span[0] if i % 2 else 2010})",
         })
-    return pd.DataFrame(funds)
+    funds = pd.DataFrame(funds)
+    funds["fund_id"] = funds["ticker"]
+    funds["fee_gap"] = 0.0
+    # Second share class for every third fund: same fund_id, 0.5% a year more in fees.
+    extra = funds[funds.index % 3 == 0].copy()
+    extra["ticker"] = extra["ticker"] + "B"
+    extra["fee_gap"] = 0.005
+    extra["alpha_ann"] -= 0.005
+    extra["exp_ratio"] += 0.005
+    return pd.concat([funds, extra], ignore_index=True)
 
 
 def main() -> None:
@@ -87,22 +98,30 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
 
     days = []
+    base = {}                       # the first class's return, reused by its second class
     for f in funds.itertuples():
         d = fac[(fac.date.dt.year >= f.first_year) & (fac.date.dt.year <= f.last_year)].copy()
-        # Tech tilt loads on tech's return beyond the market (orthogonal part), so the true FF3
-        # beta stays near f.beta and only the alpha is contaminated.
-        d["ret"] = (d.rf + f.alpha_ann / 252 + f.beta * d.mkt_rf + f.s * d.smb + f.h * d.hml
-                    + f.tech_load * d.tech_extra + rng.normal(0, 0.004, len(d)))
+        if f.fund_id in base:
+            # Second share class: the same portfolio, minus the extra fee, plus tiny noise.
+            d["ret"] = base[f.fund_id] - f.fee_gap / 252 + rng.normal(0, 0.0002, len(d))
+        else:
+            # Tech tilt loads on tech's return beyond the market (orthogonal part), so the true FF3
+            # beta stays near f.beta and only the alpha is contaminated.
+            d["ret"] = (d.rf + f.alpha_ann / 252 + f.beta * d.mkt_rf + f.s * d.smb + f.h * d.hml
+                        + f.tech_load * d.tech_extra + rng.normal(0, 0.004, len(d)))
+            base[f.fund_id] = d["ret"].to_numpy()
         d["ticker"] = f.ticker
+        d["fund_id"] = f.fund_id
         days.append(d)
     day = pd.concat(days, ignore_index=True)
-    day[["ticker", "date", "ret", "rf", "mkt_rf", "smb", "hml", "tech_ret"]].to_parquet(OUT / "fund_day.parquet")
+    day[["ticker", "fund_id", "date", "ret", "rf", "mkt_rf", "smb", "hml", "tech_ret"]].to_parquet(
+        OUT / "fund_day.parquet")
 
     # Monthly: compound daily returns. (Real French monthly factors are published, not compounded,
     # but this is close enough for a code test.)
     day["month"] = day.date.dt.to_period("M")
     comp = lambda s: (1 + s).prod() - 1
-    m = day.groupby(["ticker", "month"]).agg(ret_net=("ret", comp)).reset_index()
+    m = day.groupby(["ticker", "fund_id", "month"]).agg(ret_net=("ret", comp)).reset_index()
     mk = fac.assign(month=fac.date.dt.to_period("M"), mkt=fac.mkt_rf + fac.rf).groupby("month").agg(
         mkt=("mkt", comp), rf=("rf", comp), smb=("smb", comp), hml=("hml", comp),
         tech_ret=("tech_ret", comp)).reset_index()
