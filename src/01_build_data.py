@@ -49,6 +49,15 @@ else:
         pieces.append(raw["Adj Close"])               # adjusted close includes distributions
         time.sleep(2)                                 # be polite to Yahoo
     prices = pd.concat(pieces, axis=1)                # put the batches side by side
+
+    # Safety check: when Yahoo blocks us (rate limit), most tickers come back with no prices.
+    # Then we stop BEFORE saving, so an empty file never replaces good data.
+    n_got = (prices.count() > 0).sum()                # tickers with at least one price
+    print("Tickers with prices:", n_got, "of", len(all_tickers))
+    if n_got < len(all_tickers) / 2:
+        raise SystemExit("STOP: Yahoo sent prices for only " + str(n_got) + " of "
+                         + str(len(all_tickers)) + " tickers, so it is probably blocking us. "
+                         + "Nothing was saved. Wait a few hours and run 01 again.")
     prices.to_parquet(PRICE_FILE)
     print("Saved", PRICE_FILE, "- write today's date in the source log in DATA_DICTIONARY.md")
 
@@ -63,6 +72,13 @@ print("Price table:", prices.shape[0], "days x", prices.shape[1], "tickers")
 n_prices = prices.count()                             # number of prices per ticker
 no_data = n_prices[n_prices == 0].index.tolist()
 print("Tickers with NO price data:", len(no_data), no_data)
+
+# Safety check: if most funds or SPY have no prices, prices.parquet is broken (an old blocked
+# download). Stop before anything in data/clean is overwritten.
+if len(no_data) > len(tickers) / 2 or n_prices[BENCH] == 0:
+    raise SystemExit("STOP: " + PRICE_FILE + " has no prices for " + str(len(no_data)) + " of "
+                     + str(len(tickers) + 1) + " tickers (SPY included). Nothing in data/clean "
+                     + "was changed. Delete " + PRICE_FILE + " and run 01 again in a few hours.")
 
 
 # ---------- Step 4: daily and monthly returns ----------

@@ -1,0 +1,3 @@
+era,model,mean,se_cluster_year,t,p,n_fund_years,n_years,n_funds
+ai,excess,-0.0489887,0.0179882,-2.72338,0.0723429,6101,4,1568
+dotcom,excess,0.000453784,0.032805,0.0138328,0.989349,4411,8,763
