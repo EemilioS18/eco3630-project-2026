@@ -30,6 +30,7 @@ nest-asyncio2==1.7.3
 numpy==2.5.3
 packaging==26.3
 pandas==3.0.6
+pandas-datareader==0.11.1
 parso==0.8.7
 patsy==1.0.3
 peewee==4.5.1
